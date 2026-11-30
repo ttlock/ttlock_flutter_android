@@ -4,7 +4,7 @@
 
 [`ttlock_flutter`](https://github.com/ttlock/ttlock_flutter_plus) 联邦插件的 **Android 平台实现**。宿主 App 通常只依赖 **`ttlock_flutter`**，由它在 Android 上选用本包。当你维护 Android 子模块、自定义打包，或排查原生 SDK / AAR 问题时，请以本文为准。
 
-> 当前包版本：**0.0.3**（以 `pubspec.yaml` 为准）。  
+> 当前包版本：**1.0.0**（以 `pubspec.yaml` 为准）。MIT 许可证。  
 > 本分支（**`main`**）对接 **在线 / 云端** 原生 SDK AAR（`ttlock-release`）。
 
 ## 在技术栈中的位置
