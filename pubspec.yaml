@@ -1,6 +1,6 @@
 name: ttlock_flutter_android
 description: Android implementation for ttlock_flutter.
-version: 0.0.3
+version: 1.0.0
 homepage: https://github.com/ttlock/ttlock_flutter_android.git
 publish_to: 'none'
 
