@@ -1651,6 +1651,76 @@ class LockApi: TTLockHostApi {
         )
     }
 
+    override fun configWifiPowerSavingTimes(
+        weekDays: List<Long>,
+        startTime: Long,
+        endTime: Long,
+        lockData: String,
+        callback: (Result<Unit>) -> Unit
+    ) {
+        if (weekDays.isEmpty()) {
+            callback.invoke(Result.failure(lockInvalidParameterError("weekDays is empty")))
+            return
+        }
+        val days = weekDays.map { it.toInt() }
+        TTLockClient.getDefault().configWifiPowerSavingTimes(
+            days,
+            startTime.toInt(),
+            endTime.toInt(),
+            lockData,
+            object : ConfigWifiPowerSavingTimesCallback {
+                override fun onConfigSuccess() {
+                    callback.invoke(Result.success(Unit))
+                }
+
+                override fun onFail(lockError: LockError) {
+                    callback.invoke(Result.failure(lockErrorToFlutterError(lockError)))
+                }
+            }
+        )
+    }
+
+    override fun getWifiPowerSavingTimes(
+        lockData: String,
+        callback: (Result<List<TTWifiPowerSavingTimeModel>>) -> Unit
+    ) {
+        TTLockClient.getDefault().getWifiPowerSavingTimes(lockData, object : GetWifiPowerSavingTimesCallback {
+            override fun onGetSuccess(timesJson: String) {
+                try {
+                    callback.invoke(Result.success(parseJsonListMaps(timesJson).map {
+                        TTWifiPowerSavingTimeModel(
+                            weekDay = mapLongValue(it, "weekOrDay"),
+                            startTime = mapLongValue(it, "startDate"),
+                            endTime = mapLongValue(it, "endDate"),
+                        )
+                    }))
+                } catch (e: Throwable) {
+                    callback.invoke(
+                        Result.failure(
+                            lockInvalidParameterError("getWifiPowerSavingTimes parse failed", e.message)
+                        )
+                    )
+                }
+            }
+
+            override fun onFail(lockError: LockError) {
+                callback.invoke(Result.failure(lockErrorToFlutterError(lockError)))
+            }
+        })
+    }
+
+    override fun clearWifiPowerSavingTimes(lockData: String, callback: (Result<Unit>) -> Unit) {
+        TTLockClient.getDefault().clearWifiPowerSavingTimes(lockData, object : ClearWifiPowerSavingTimesCallback {
+            override fun onClearSuccess() {
+                callback.invoke(Result.success(Unit))
+            }
+
+            override fun onFail(lockError: LockError) {
+                callback.invoke(Result.failure(lockErrorToFlutterError(lockError)))
+            }
+        })
+    }
+
     override fun setSoundVolume(
         type: TTSoundVolumeType,
         lockData: String,

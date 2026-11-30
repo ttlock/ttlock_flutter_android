@@ -592,13 +592,13 @@ enum class TTLiftWorkActivateType(val raw: Int) {
   }
 }
 
-/** 省电模式工作类型。 */
+/** 取电开关工作类型。 */
 enum class TTPowerSaverWorkType(val raw: Int) {
-  /** 全部卡。 */
+  /** 任意卡取电。 */
   ALL_CARDS(0),
-  /** 酒店卡。 */
+  /** 本酒店卡取电。 */
   HOTEL_CARD(1),
-  /** 房卡。 */
+  /** 房卡取电。 */
   ROOM_CARD(2);
 
   companion object {
@@ -1016,7 +1016,7 @@ enum class TTLockFunction(val raw: Int) {
   LINK_LOCK(85),
   /** id: 95 — 清空密码与动态密码设置。 */
   CLEAR_PASSCODE_AND_DYNAMIC_PASSCODE_SETTING(86),
-  /** id: 96 — 省电模式支持 WiFi。 */
+  /** id: 96 — 取电开关支持 WiFi。 */
   POWER_SAVER_SUPPORT_WIFI(87),
   /** id: 97 — 蓝牙广播设置。 */
   BLUETOOTH_ADVERTISING_SETTING(88),
@@ -1268,7 +1268,7 @@ enum class TTPalmVeinErrorCode(val raw: Int) {
   }
 }
 
-/** 升级进度状态。按名称映射，禁止用 iOS `UpgradeOpration` raw 值当下标。 */
+/** 升级进度状态。 */
 enum class TTUpgradeStatus(val raw: Int) {
   /** 准备中。 */
   PREPARING(0),
@@ -1284,7 +1284,7 @@ enum class TTUpgradeStatus(val raw: Int) {
   }
 }
 
-/** 升级流阶段。`success` 对应完成，不是 [TTUpgradeStatus]。 */
+/** 升级流阶段。 */
 enum class TTUpgradePhase(val raw: Int) {
   /** 进度更新，见 [TTUpgradeEvent.status] / [TTUpgradeEvent.progress]。 */
   PROGRESS(0),
@@ -1312,9 +1312,9 @@ enum class TTDfuType(val raw: Int) {
   }
 }
 
-/** 升级错误码。`success` 仅为占位，对齐旧 ordinal，业务失败不用。 */
+/** 升级错误码。 */
 enum class TTLockUpgradeError(val raw: Int) {
-  /** 占位成功，业务失败不用。 */
+  /** 成功，仅用于占位。 */
   SUCCESS(0),
   /** 外设蓝牙关闭。 */
   PERIPHERAL_POWERED_OFF(1),
@@ -1969,6 +1969,55 @@ data class TTWifiInfoModel (
     var result = javaClass.hashCode()
     result = 31 * result + MessagesPigeonUtils.deepHash(this.wifiMac)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.wifiRssi)
+    return result
+  }
+}
+
+/**
+ * WiFi 省电时间段。
+ *
+ * [weekDay] 1=周一 … 7=周日。
+ * [startTime]、[endTime] 自 0 点起的分钟数；全天用 0,0。
+ *
+ * Generated class from Pigeon that represents data sent in messages.
+ */
+data class TTWifiPowerSavingTimeModel (
+  val weekDay: Long,
+  val startTime: Long,
+  val endTime: Long
+)
+ {
+  companion object {
+    fun fromList(pigeonVar_list: List<Any?>): TTWifiPowerSavingTimeModel {
+      val weekDay = pigeonVar_list[0] as Long
+      val startTime = pigeonVar_list[1] as Long
+      val endTime = pigeonVar_list[2] as Long
+      return TTWifiPowerSavingTimeModel(weekDay, startTime, endTime)
+    }
+  }
+  fun toList(): List<Any?> {
+    return listOf(
+      weekDay,
+      startTime,
+      endTime,
+    )
+  }
+  override fun equals(other: Any?): Boolean {
+    if (other == null || other.javaClass != javaClass) {
+      return false
+    }
+    if (this === other) {
+      return true
+    }
+    val other = other as TTWifiPowerSavingTimeModel
+    return MessagesPigeonUtils.deepEquals(this.weekDay, other.weekDay) && MessagesPigeonUtils.deepEquals(this.startTime, other.startTime) && MessagesPigeonUtils.deepEquals(this.endTime, other.endTime)
+  }
+
+  override fun hashCode(): Int {
+    var result = javaClass.hashCode()
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.weekDay)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.startTime)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.endTime)
     return result
   }
 }
@@ -3781,7 +3830,7 @@ data class TTUpgradeLockParam (
   /**
    * 锁蓝牙 MAC 地址。
    *
-   * Android 网络 DFU 与成功后刷新 `lockData` 需要；iOS / OHOS 原生网络 DFU 不使用。
+   * Android 网络 DFU 与成功后刷新 `lockData` 需要。
    */
   val lockMac: String
 )
@@ -3836,7 +3885,7 @@ data class TTUpgradeLockByPackageParam (
   /**
    * 锁蓝牙 MAC 地址。
    *
-   * Android 成功后刷新 `lockData` 需要；iOS / OHOS 包升级入口不使用。
+   * Android 成功后刷新 `lockData` 需要。
    */
   val lockMac: String,
   /** 锁凭证。 */
@@ -4594,210 +4643,215 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
       }
       181.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          CameraLockWifiResult.fromList(it)
+          TTWifiPowerSavingTimeModel.fromList(it)
         }
       }
       182.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTLockSystemModel.fromList(it)
+          CameraLockWifiResult.fromList(it)
         }
       }
       183.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AccessoryElectricQuantityResult.fromList(it)
+          TTLockSystemModel.fromList(it)
         }
       }
       184.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTPassageModeModel.fromList(it)
+          AccessoryElectricQuantityResult.fromList(it)
         }
       }
       185.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTLockScanModel.fromList(it)
+          TTPassageModeModel.fromList(it)
         }
       }
       186.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTPasscodeModel.fromList(it)
+          TTLockScanModel.fromList(it)
         }
       }
       187.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTICCardModel.fromList(it)
+          TTPasscodeModel.fromList(it)
         }
       }
       188.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTFingerprintModel.fromList(it)
+          TTICCardModel.fromList(it)
         }
       }
       189.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTPalmVeinModel.fromList(it)
+          TTFingerprintModel.fromList(it)
         }
       }
       190.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTQrCodeModel.fromList(it)
+          TTPalmVeinModel.fromList(it)
         }
       }
       191.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTGatewayScanModel.fromList(it)
+          TTQrCodeModel.fromList(it)
         }
       }
       192.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          GatewayDeviceInfo.fromList(it)
+          TTGatewayScanModel.fromList(it)
         }
       }
       193.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTRemoteAccessoryScanModel.fromList(it)
+          GatewayDeviceInfo.fromList(it)
         }
       }
       194.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTStandaloneDoorSensorInitParams.fromList(it)
+          TTRemoteAccessoryScanModel.fromList(it)
         }
       }
       195.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTStandaloneDoorSensorScanModel.fromList(it)
+          TTStandaloneDoorSensorInitParams.fromList(it)
         }
       }
       196.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTStandaloneDoorSensorInfo.fromList(it)
+          TTStandaloneDoorSensorScanModel.fromList(it)
         }
       }
       197.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTMeterScanModel.fromList(it)
+          TTStandaloneDoorSensorInfo.fromList(it)
         }
       }
       198.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTWaterMeterInitResult.fromList(it)
+          TTMeterScanModel.fromList(it)
         }
       }
       199.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTElectricMeterInitResult.fromList(it)
+          TTWaterMeterInitResult.fromList(it)
         }
       }
       200.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTWifiScanResult.fromList(it)
+          TTElectricMeterInitResult.fromList(it)
         }
       }
       201.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTWifiScanEntry.fromList(it)
+          TTWifiScanResult.fromList(it)
         }
       }
       202.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          RemoteKeypadInitResult.fromList(it)
+          TTWifiScanEntry.fromList(it)
         }
       }
       203.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          MultifunctionalKeypadInitResult.fromList(it)
+          RemoteKeypadInitResult.fromList(it)
         }
       }
       204.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          WaterMeterDeviceInfo.fromList(it)
+          MultifunctionalKeypadInitResult.fromList(it)
         }
       }
       205.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          ElectricMeterDeviceInfo.fromList(it)
+          WaterMeterDeviceInfo.fromList(it)
         }
       }
       206.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTWaterMeterInitParam.fromList(it)
+          ElectricMeterDeviceInfo.fromList(it)
         }
       }
       207.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTElectricMeterInitParam.fromList(it)
+          TTWaterMeterInitParam.fromList(it)
         }
       }
       208.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddCardEvent.fromList(it)
+          TTElectricMeterInitParam.fromList(it)
         }
       }
       209.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddFingerprintEvent.fromList(it)
+          AddCardEvent.fromList(it)
         }
       }
       210.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddFaceEvent.fromList(it)
+          AddFingerprintEvent.fromList(it)
         }
       }
       211.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          AddPalmVeinEvent.fromList(it)
+          AddFaceEvent.fromList(it)
         }
       }
       212.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeEvent.fromList(it)
+          AddPalmVeinEvent.fromList(it)
         }
       }
       213.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeLockParam.fromList(it)
+          TTUpgradeEvent.fromList(it)
         }
       }
       214.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeLockByPackageParam.fromList(it)
+          TTUpgradeLockParam.fromList(it)
         }
       }
       215.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeGatewayParam.fromList(it)
+          TTUpgradeLockByPackageParam.fromList(it)
         }
       }
       216.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeGatewayByPackageParam.fromList(it)
+          TTUpgradeGatewayParam.fromList(it)
         }
       }
       217.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeWaterMeterParam.fromList(it)
+          TTUpgradeGatewayByPackageParam.fromList(it)
         }
       }
       218.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeWaterMeterByPackageParam.fromList(it)
+          TTUpgradeWaterMeterParam.fromList(it)
         }
       }
       219.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeElectricMeterParam.fromList(it)
+          TTUpgradeWaterMeterByPackageParam.fromList(it)
         }
       }
       220.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeElectricMeterByPackageParam.fromList(it)
+          TTUpgradeElectricMeterParam.fromList(it)
         }
       }
       221.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
-          TTUpgradeKeypadParam.fromList(it)
+          TTUpgradeElectricMeterByPackageParam.fromList(it)
         }
       }
       222.toByte() -> {
+        return (readValue(buffer) as? List<Any?>)?.let {
+          TTUpgradeKeypadParam.fromList(it)
+        }
+      }
+      223.toByte() -> {
         return (readValue(buffer) as? List<Any?>)?.let {
           TTUpgradeKeypadByPackageParam.fromList(it)
         }
@@ -5015,172 +5069,176 @@ private open class MessagesPigeonCodec : StandardMessageCodec() {
         stream.write(180)
         writeValue(stream, value.toList())
       }
-      is CameraLockWifiResult -> {
+      is TTWifiPowerSavingTimeModel -> {
         stream.write(181)
         writeValue(stream, value.toList())
       }
-      is TTLockSystemModel -> {
+      is CameraLockWifiResult -> {
         stream.write(182)
         writeValue(stream, value.toList())
       }
-      is AccessoryElectricQuantityResult -> {
+      is TTLockSystemModel -> {
         stream.write(183)
         writeValue(stream, value.toList())
       }
-      is TTPassageModeModel -> {
+      is AccessoryElectricQuantityResult -> {
         stream.write(184)
         writeValue(stream, value.toList())
       }
-      is TTLockScanModel -> {
+      is TTPassageModeModel -> {
         stream.write(185)
         writeValue(stream, value.toList())
       }
-      is TTPasscodeModel -> {
+      is TTLockScanModel -> {
         stream.write(186)
         writeValue(stream, value.toList())
       }
-      is TTICCardModel -> {
+      is TTPasscodeModel -> {
         stream.write(187)
         writeValue(stream, value.toList())
       }
-      is TTFingerprintModel -> {
+      is TTICCardModel -> {
         stream.write(188)
         writeValue(stream, value.toList())
       }
-      is TTPalmVeinModel -> {
+      is TTFingerprintModel -> {
         stream.write(189)
         writeValue(stream, value.toList())
       }
-      is TTQrCodeModel -> {
+      is TTPalmVeinModel -> {
         stream.write(190)
         writeValue(stream, value.toList())
       }
-      is TTGatewayScanModel -> {
+      is TTQrCodeModel -> {
         stream.write(191)
         writeValue(stream, value.toList())
       }
-      is GatewayDeviceInfo -> {
+      is TTGatewayScanModel -> {
         stream.write(192)
         writeValue(stream, value.toList())
       }
-      is TTRemoteAccessoryScanModel -> {
+      is GatewayDeviceInfo -> {
         stream.write(193)
         writeValue(stream, value.toList())
       }
-      is TTStandaloneDoorSensorInitParams -> {
+      is TTRemoteAccessoryScanModel -> {
         stream.write(194)
         writeValue(stream, value.toList())
       }
-      is TTStandaloneDoorSensorScanModel -> {
+      is TTStandaloneDoorSensorInitParams -> {
         stream.write(195)
         writeValue(stream, value.toList())
       }
-      is TTStandaloneDoorSensorInfo -> {
+      is TTStandaloneDoorSensorScanModel -> {
         stream.write(196)
         writeValue(stream, value.toList())
       }
-      is TTMeterScanModel -> {
+      is TTStandaloneDoorSensorInfo -> {
         stream.write(197)
         writeValue(stream, value.toList())
       }
-      is TTWaterMeterInitResult -> {
+      is TTMeterScanModel -> {
         stream.write(198)
         writeValue(stream, value.toList())
       }
-      is TTElectricMeterInitResult -> {
+      is TTWaterMeterInitResult -> {
         stream.write(199)
         writeValue(stream, value.toList())
       }
-      is TTWifiScanResult -> {
+      is TTElectricMeterInitResult -> {
         stream.write(200)
         writeValue(stream, value.toList())
       }
-      is TTWifiScanEntry -> {
+      is TTWifiScanResult -> {
         stream.write(201)
         writeValue(stream, value.toList())
       }
-      is RemoteKeypadInitResult -> {
+      is TTWifiScanEntry -> {
         stream.write(202)
         writeValue(stream, value.toList())
       }
-      is MultifunctionalKeypadInitResult -> {
+      is RemoteKeypadInitResult -> {
         stream.write(203)
         writeValue(stream, value.toList())
       }
-      is WaterMeterDeviceInfo -> {
+      is MultifunctionalKeypadInitResult -> {
         stream.write(204)
         writeValue(stream, value.toList())
       }
-      is ElectricMeterDeviceInfo -> {
+      is WaterMeterDeviceInfo -> {
         stream.write(205)
         writeValue(stream, value.toList())
       }
-      is TTWaterMeterInitParam -> {
+      is ElectricMeterDeviceInfo -> {
         stream.write(206)
         writeValue(stream, value.toList())
       }
-      is TTElectricMeterInitParam -> {
+      is TTWaterMeterInitParam -> {
         stream.write(207)
         writeValue(stream, value.toList())
       }
-      is AddCardEvent -> {
+      is TTElectricMeterInitParam -> {
         stream.write(208)
         writeValue(stream, value.toList())
       }
-      is AddFingerprintEvent -> {
+      is AddCardEvent -> {
         stream.write(209)
         writeValue(stream, value.toList())
       }
-      is AddFaceEvent -> {
+      is AddFingerprintEvent -> {
         stream.write(210)
         writeValue(stream, value.toList())
       }
-      is AddPalmVeinEvent -> {
+      is AddFaceEvent -> {
         stream.write(211)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeEvent -> {
+      is AddPalmVeinEvent -> {
         stream.write(212)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeLockParam -> {
+      is TTUpgradeEvent -> {
         stream.write(213)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeLockByPackageParam -> {
+      is TTUpgradeLockParam -> {
         stream.write(214)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeGatewayParam -> {
+      is TTUpgradeLockByPackageParam -> {
         stream.write(215)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeGatewayByPackageParam -> {
+      is TTUpgradeGatewayParam -> {
         stream.write(216)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeWaterMeterParam -> {
+      is TTUpgradeGatewayByPackageParam -> {
         stream.write(217)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeWaterMeterByPackageParam -> {
+      is TTUpgradeWaterMeterParam -> {
         stream.write(218)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeElectricMeterParam -> {
+      is TTUpgradeWaterMeterByPackageParam -> {
         stream.write(219)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeElectricMeterByPackageParam -> {
+      is TTUpgradeElectricMeterParam -> {
         stream.write(220)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeKeypadParam -> {
+      is TTUpgradeElectricMeterByPackageParam -> {
         stream.write(221)
         writeValue(stream, value.toList())
       }
-      is TTUpgradeKeypadByPackageParam -> {
+      is TTUpgradeKeypadParam -> {
         stream.write(222)
+        writeValue(stream, value.toList())
+      }
+      is TTUpgradeKeypadByPackageParam -> {
+        stream.write(223)
         writeValue(stream, value.toList())
       }
       else -> super.writeValue(stream, value)
@@ -5752,14 +5810,14 @@ interface TTLockHostApi {
    */
   fun setLiftWorkMode(type: TTLiftWorkActivateType, lockData: String, callback: (Result<Unit>) -> Unit)
   /**
-   * 设置省电工作模式。
+   * 设置取电开关工作模式。
    *
-   * [type] 省电工作模式类型。
+   * [type] 取电开关工作模式类型。
    * [lockData] 锁凭证。
    */
   fun setPowerSaverWorkMode(type: TTPowerSaverWorkType, lockData: String, callback: (Result<Unit>) -> Unit)
   /**
-   * 设置省电可控锁。
+   * 设置取电开关可控锁。
    *
    * [lockMac] 可控锁 MAC 地址。
    * [lockData] 锁凭证。
@@ -5833,6 +5891,34 @@ interface TTLockHostApi {
    * [lockData] 锁凭证。
    */
   fun configCameraLockWifi(wifiName: String, wifiPassword: String, lockData: String, callback: (Result<CameraLockWifiResult>) -> Unit)
+  /**
+   * 配置 WiFi 省电时间段。
+   *
+   * 需要能力位 [TTLockFunction.wifiPowerSavingTime]（特征值 83）。
+   * 设置成功后业务侧视为省电开启；关闭仍用 [setLockConfig] + [TTLockConfig.wifiLockPowerSavingMode]。
+   *
+   * [weekDays] 星期列表，1=周一 … 7=周日。
+   * [startTime]、[endTime] 自 0 点起的分钟数；全天用 0,0。
+   * [lockData] 锁凭证。
+   */
+  fun configWifiPowerSavingTimes(weekDays: List<Long>, startTime: Long, endTime: Long, lockData: String, callback: (Result<Unit>) -> Unit)
+  /**
+   * 获取 WiFi 省电时间段列表。
+   *
+   * 需要能力位 [TTLockFunction.wifiPowerSavingTime]（特征值 83）。
+   *
+   * [lockData] 锁凭证。
+   */
+  fun getWifiPowerSavingTimes(lockData: String, callback: (Result<List<TTWifiPowerSavingTimeModel>>) -> Unit)
+  /**
+   * 清除全部 WiFi 省电时间段。
+   *
+   * 需要能力位 [TTLockFunction.wifiPowerSavingTime]（特征值 83）。
+   * 不会自动关闭省电开关；关闭仍用 [setLockConfig] + [TTLockConfig.wifiLockPowerSavingMode]。
+   *
+   * [lockData] 锁凭证。
+   */
+  fun clearWifiPowerSavingTimes(lockData: String, callback: (Result<Unit>) -> Unit)
   /**
    * 设置音量。
    *
@@ -7700,6 +7786,67 @@ interface TTLockHostApi {
               } else {
                 val data = result.getOrNull()
                 reply.reply(MessagesPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ttlock_flutter.TTLockHostApi.configWifiPowerSavingTimes$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val weekDaysArg = args[0] as List<Long>
+            val startTimeArg = args[1] as Long
+            val endTimeArg = args[2] as Long
+            val lockDataArg = args[3] as String
+            api.configWifiPowerSavingTimes(weekDaysArg, startTimeArg, endTimeArg, lockDataArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(MessagesPigeonUtils.wrapResult(null))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ttlock_flutter.TTLockHostApi.getWifiPowerSavingTimes$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val lockDataArg = args[0] as String
+            api.getWifiPowerSavingTimes(lockDataArg) { result: Result<List<TTWifiPowerSavingTimeModel>> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                val data = result.getOrNull()
+                reply.reply(MessagesPigeonUtils.wrapResult(data))
+              }
+            }
+          }
+        } else {
+          channel.setMessageHandler(null)
+        }
+      }
+      run {
+        val channel = BasicMessageChannel<Any?>(binaryMessenger, "dev.flutter.pigeon.ttlock_flutter.TTLockHostApi.clearWifiPowerSavingTimes$separatedMessageChannelSuffix", codec)
+        if (api != null) {
+          channel.setMessageHandler { message, reply ->
+            val args = message as List<Any?>
+            val lockDataArg = args[0] as String
+            api.clearWifiPowerSavingTimes(lockDataArg) { result: Result<Unit> ->
+              val error = result.exceptionOrNull()
+              if (error != null) {
+                reply.reply(MessagesPigeonUtils.wrapError(error))
+              } else {
+                reply.reply(MessagesPigeonUtils.wrapResult(null))
               }
             }
           }
